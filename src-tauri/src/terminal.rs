@@ -64,6 +64,9 @@ pub fn terminal_open(
             None => cmd.env_remove(k),
         }
     }
+    if let Some(path) = crate::user_path() {
+        cmd.env("PATH", path);
+    }
     cmd.env("TERM", "xterm-256color");
     cmd.env("COLORTERM", "truecolor");
 

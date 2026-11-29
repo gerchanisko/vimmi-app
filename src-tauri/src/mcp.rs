@@ -173,10 +173,16 @@ pub(crate) fn claude_code() -> Option<PathBuf> {
     }
     let exe = if cfg!(windows) { "claude.exe" } else { "claude" };
     let mut dirs_: Vec<PathBuf> = std::env::var_os("PATH").map(|p| std::env::split_paths(&p).collect()).unwrap_or_default();
+    if let Some(path) = crate::user_path() {
+        dirs_.extend(std::env::split_paths(&path));
+    }
     if let Some(home) = dirs::home_dir() {
         dirs_.push(home.join(".local").join("bin"));
         dirs_.push(home.join(".claude").join("local"));
     }
+    // Homebrew on macOS (Apple silicon, Intel).
+    dirs_.push(PathBuf::from("/opt/homebrew/bin"));
+    dirs_.push(PathBuf::from("/usr/local/bin"));
     dirs_.into_iter().map(|d| d.join(exe)).find(|p| p.is_file())
 }
 

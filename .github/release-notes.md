@@ -2,6 +2,10 @@
 
 Poznámky, úkoly a kalendář na jednom klidném místě – s AI asistentem.
 
+### Novinka ve verzi 0.12: Vimmi pro Mac
+
+Vimmi je nově i pro macOS 11 a novější, pro Macy s Intelem i Apple silicon. Stáhni `Vimmi.dmg`, otevři ho a přetáhni Vimmi do Aplikací. Aplikace zatím není podepsaná u Applu: při prvním spuštění otevři **Nastavení systému → Soukromí a zabezpečení** a klikni na **Přesto otevřít**. Další verze se instalují samy.
+
 ### Novinka ve verzi 0.11: Claude ví, co máš otevřené
 
 Claude (v panelu Claude Code i v Claude Code nebo Claude Desktop) teď pozná, kterou poznámku máš ve Vimmi otevřenou a co v ní máš označené. Stačí napsat třeba „shrň tuhle poznámku“ nebo „oprav chyby v označeném textu“.
@@ -32,6 +36,7 @@ Kdo má Vimmi 0.7, dostane novou verzi automatickou aktualizací.
 
 - **Windows:** stáhni `Vimmi-Setup.exe` a spusť ho. Windows může zobrazit varování SmartScreen (instalátor zatím není podepsaný) – klikni na *Další informace → Přesto spustit*.
 - **Linux:** `curl -fsSL https://raw.githubusercontent.com/gerchanisko/vimmi-app/main/install.sh | bash` (doporučeno – přidá Vimmi do nabídky aplikací), nebo stáhni `Vimmi.AppImage`.
-- **iPhone, Android, Mac:** webová aplikace https://gerchanisko.github.io/vimmi-app/
+- **Mac:** stáhni `Vimmi.dmg`, otevři ho a přetáhni Vimmi do Aplikací (poprvé: Nastavení systému → Soukromí a zabezpečení → Přesto otevřít).
+- **iPhone, Android:** webová aplikace https://gerchanisko.github.io/vimmi-app/
 
 Web: https://gerchanisko.github.io/vimmi/
