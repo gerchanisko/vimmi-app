@@ -38,9 +38,11 @@ Instalátor zatím není digitálně podepsaný, takže Windows může zobrazit 
 
 Otevři **<https://gerchanisko.github.io/vimmi-app/>** v Safari (na Androidu v Chrome), klepni na **Sdílet → Přidat na plochu**. Vimmi pak běží jako aplikace přes celou obrazovku, funguje i offline a poznámky se ukládají v zařízení. S počítačem je propojíš přes [synchronizaci](#synchronizace).
 
-### macOS
+### macOS 11 a novější (Intel i Apple silicon)
 
-Připravujeme. Do té doby funguje webová aplikace.
+1. Stáhni [`Vimmi.dmg`](https://github.com/gerchanisko/vimmi-app/releases/latest/download/Vimmi.dmg), otevři ho a přetáhni **Vimmi** do složky **Aplikace**.
+2. Aplikace zatím není podepsaná u Applu, takže ji macOS při prvním spuštění zablokuje. Otevři **Nastavení systému → Soukromí a zabezpečení**, sjeď dolů a u hlášky o Vimmi klikni na **Přesto otevřít**. Na starších verzích macOS stačí na Vimmi kliknout pravým tlačítkem a zvolit **Otevřít**.
+3. Další verze se už instalují samy.
 
 ## Aktualizace
 

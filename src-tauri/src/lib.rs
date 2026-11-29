@@ -156,7 +156,8 @@ fn update_method() -> &'static str {
     if cfg!(debug_assertions) {
         return "none";
     }
-    if cfg!(windows) || std::env::var_os("APPIMAGE").is_some() {
+    // Windows (NSIS), macOS (the .app replaced in place) and AppImages update with the signed updater.
+    if cfg!(windows) || cfg!(target_os = "macos") || std::env::var_os("APPIMAGE").is_some() {
         return "auto";
     }
     let script_dir = dirs::home_dir().map(|h| h.join(".local/opt/vimmi"));
@@ -194,7 +195,8 @@ pub(crate) fn host_env(vars: &[(String, String)]) -> Vec<(String, Option<String>
     out
 }
 
-/// A command for a program of the user's system, without the AppImage's environment.
+/// A command for a program of the user's system, without the AppImage's environment (and on macOS
+/// with the user's own PATH: apps started from the Dock or Finder get only /usr/bin:/bin:/usr/sbin:/sbin).
 pub(crate) fn host_command(program: impl AsRef<std::ffi::OsStr>) -> std::process::Command {
     let mut cmd = std::process::Command::new(program);
     let vars: Vec<(String, String)> = std::env::vars().collect();
@@ -204,7 +206,34 @@ pub(crate) fn host_command(program: impl AsRef<std::ffi::OsStr>) -> std::process
             None => cmd.env_remove(k),
         };
     }
+    if let Some(path) = user_path() {
+        cmd.env("PATH", path);
+    }
     cmd
+}
+
+/// The PATH of the user's login shell on macOS (Homebrew, ~/.local/bin…), read once; None elsewhere.
+pub(crate) fn user_path() -> Option<String> {
+    #[cfg(target_os = "macos")]
+    {
+        static PATH: std::sync::OnceLock<Option<String>> = std::sync::OnceLock::new();
+        PATH.get_or_init(|| {
+            let shell = std::env::var("SHELL").ok().filter(|s| !s.is_empty()).unwrap_or_else(|| "/bin/zsh".into());
+            let out = std::process::Command::new(shell)
+                .args(["-l", "-c", "printf '%s' \"$PATH\""])
+                .stdin(std::process::Stdio::null())
+                .stderr(std::process::Stdio::null())
+                .output()
+                .ok()?;
+            let path = String::from_utf8(out.stdout).ok()?.trim().to_string();
+            (out.status.success() && path.contains('/')).then_some(path)
+        })
+        .clone()
+    }
+    #[cfg(not(target_os = "macos"))]
+    {
+        None
+    }
 }
 
 /// The updater; development builds may point it at a test server, key and file (never release builds).

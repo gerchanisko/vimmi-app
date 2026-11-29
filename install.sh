@@ -38,7 +38,7 @@ refresh_menus() { command -v update-desktop-database >/dev/null 2>&1 && update-d
 
 case "$(uname -s)" in
   Linux) ;;
-  Darwin) die "Aplikace pro macOS zatím není. Na Macu otevři webovou aplikaci: https://gerchanisko.github.io/vimmi-app/" ;;
+  Darwin) die "Na Macu stáhni Vimmi.dmg z https://github.com/$REPO/releases/latest (otevři ho a přetáhni Vimmi do Aplikací)." ;;
   *) die "Tento skript je pro Linux. Pro Windows stáhni instalátor z https://github.com/$REPO/releases/latest" ;;
 esac
 case "$(uname -m)" in

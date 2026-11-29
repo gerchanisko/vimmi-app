@@ -132,10 +132,39 @@ jobs:
           path: test/screenshots-tauri
           if-no-files-found: ignore
 
+  test-desktop-macos:
+    name: Test desktop app (macOS)
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: src-tauri
+      - run: npm ci
+      - run: cargo test --manifest-path src-tauri/Cargo.toml
+      - run: npx tauri build --debug --no-bundle
+      - run: node scripts/build-electron.mjs
+      # The first start: the app must get all the way to its UI (WebDriver does not run on macOS).
+      - name: Start the app
+        run: |
+          t="$RUNNER_TEMP/start"; mkdir -p "$t/new" "$t/Trezor"
+          printf '# Ahoj\n\n- [ ] úkol\n' > "$t/Trezor/Ahoj.md"
+          printf '{"vaultPath":"%s","theme":"dark"}' "$t/Trezor" > "$t/new/settings.json"
+          VIMMI_USER_DATA="$t/new" VIMMI_EXIT_AFTER_START=1 perl -e 'alarm shift; exec @ARGV' 120 src-tauri/target/debug/vimmi || { cat "$t/new/startup.log"; exit 1; }
+          cat "$t/new/startup.log"
+          grep -q "ui ready" "$t/new/startup.log"
+      - name: MCP server (vimmi --mcp) for the Claude apps
+        run: node test/mcp-stdio.mjs
+
   build:
     name: Build (${{ matrix.os }})
     if: github.event_name != 'pull_request'
-    needs: [test, test-desktop, test-desktop-windows]
+    needs: [test, test-desktop, test-desktop-windows, test-desktop-macos]
     strategy:
       matrix:
         include:
@@ -143,6 +172,10 @@ jobs:
             bundle: nsis
           - os: ubuntu-22.04
             bundle: appimage
+          # One universal app (Intel and Apple silicon), ad-hoc signed (no Apple developer account).
+          - os: macos-latest
+            bundle: app,dmg
+            target: universal-apple-darwin
     runs-on: ${{ matrix.os }}
     steps:
       - uses: actions/checkout@v4
@@ -156,6 +189,8 @@ jobs:
           sudo apt-get update -qq
           sudo apt-get install -y -qq libwebkit2gtk-4.1-dev librsvg2-dev libsoup-3.0-dev libfuse2
       - uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: ${{ runner.os == 'macOS' && 'aarch64-apple-darwin,x86_64-apple-darwin' || '' }}
       - uses: Swatinem/rust-cache@v2
         with:
           workspaces: src-tauri
@@ -165,7 +200,7 @@ jobs:
         env:
           TAURI_SIGNING_PRIVATE_KEY: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY }}
           TAURI_SIGNING_PRIVATE_KEY_PASSWORD: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY_PASSWORD }}
-        run: npx tauri build --bundles ${{ matrix.bundle }}
+        run: npx tauri build --bundles ${{ matrix.bundle }} ${{ matrix.target && format('--target {0}', matrix.target) || '' }}
       - name: Collect files under their download names
         shell: bash
         run: |
@@ -174,6 +209,13 @@ jobs:
             exe="$(ls src-tauri/target/release/bundle/nsis/*-setup.exe)"
             cp "$exe" out/Vimmi-Setup.exe
             cp "$exe.sig" out/Vimmi-Setup.exe.sig
+          elif [ "${{ runner.os }}" = "macOS" ]; then
+            b=src-tauri/target/universal-apple-darwin/release/bundle
+            cp "$(ls $b/dmg/*.dmg)" out/Vimmi.dmg
+            cp $b/macos/Vimmi.app.tar.gz out/Vimmi.app.tar.gz
+            cp $b/macos/Vimmi.app.tar.gz.sig out/Vimmi.app.tar.gz.sig
+            # Both architectures are in the app.
+            lipo -archs $b/macos/Vimmi.app/Contents/MacOS/vimmi
           else
             img="$(ls src-tauri/target/release/bundle/appimage/*.AppImage)"
             cp "$img" out/Vimmi.AppImage
@@ -220,6 +262,16 @@ jobs:
         if: runner.os == 'Windows'
         shell: pwsh
         run: node test/mcp-stdio.mjs "$env:LOCALAPPDATA\Vimmi\vimmi.exe"
+      # The built app starts (it runs as the arm64 half here) and its MCP server answers.
+      - name: The built Mac app starts
+        if: runner.os == 'macOS'
+        run: |
+          app=src-tauri/target/universal-apple-darwin/release/bundle/macos/Vimmi.app
+          t="$RUNNER_TEMP/start"; mkdir -p "$t/new" "$t/Trezor"
+          printf '{"vaultPath":"%s"}' "$t/Trezor" > "$t/new/settings.json"
+          VIMMI_USER_DATA="$t/new" VIMMI_EXIT_AFTER_START=1 perl -e 'alarm shift; exec @ARGV' 120 "$app/Contents/MacOS/vimmi" || { cat "$t/new/startup.log"; exit 1; }
+          grep -q "ui ready" "$t/new/startup.log"
+          node test/mcp-stdio.mjs "$app/Contents/MacOS/vimmi"
       - uses: actions/upload-artifact@v4
         with:
           name: app-${{ runner.os }}
