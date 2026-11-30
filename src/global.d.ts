@@ -1,10 +1,11 @@
 /// <reference types="vite/client" />
 import type { VimmiApi } from "../electron/preload";
-import type { ClaudeConnectApi } from "../shared/types";
+import type { CardsApi, ClaudeConnectApi } from "../shared/types";
 
 declare global {
   interface Window {
     /** `claude` only in the Rust desktop app: connecting Vimmi to Claude Code / Claude Desktop (MCP). */
-    vimmi: VimmiApi & { claude?: ClaudeConnectApi };
+    /** `cards` in the desktop and web apps (not the old Electron build). */
+    vimmi: VimmiApi & { claude?: ClaudeConnectApi; cards?: CardsApi };
   }
 }

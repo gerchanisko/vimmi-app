@@ -98,6 +98,12 @@ Synchronizuje se automaticky při spuštění, každých 15 sekund a při návra
 - Fulltextové hledání s filtry `#tag` a `path:složka`
 - Graf souvislostí (celý trezor nebo okolí poznámky, tagy, neexistující odkazy, přiblížení a tažení)
 
+**Kartičky**
+
+- AI vytvoří z poznámky nebo na zadané téma kartičky: otázka a dvě odpovědi (AI → Vytvořit kartičky, paleta příkazů nebo postranní panel → Kartičky).
+- Správná odpověď je uložená v kartičce a vyhodnocuje ji kód ([`shared/flashcards.ts`](shared/flashcards.ts)), AI ji nehádá. Na konci kola AI napíše hodnocení (skóre, co šlo dobře, co zopakovat, vysvětlení chyb); bez klíče se ukáže skóre a přehled chyb.
+- Sada je Markdown poznámka ve složce `Kartičky/` (`type: kartičky`, otázky jako `##`, odpovědi `- ( )` / `- (x)`, vysvětlení `>`), takže se synchronizuje a čte i v Obsidianu. Výsledky kol se zapisují na konec poznámky.
+
 **AI asistent (Claude)**
 - Chat, který vidí otevřenou poznámku a výběr a pomocí nástrojů umí v trezoru hledat, číst poznámky, procházet úkoly, projekty, tagy, souvislosti, deník a kalendář (přidat, přesunout nebo smazat událost)
 - Umí vytvářet a upravovat poznámky, přidávat a odškrtávat úkoly, přejmenovávat a mazat. Ve výchozím stavu zapisuje rovnou; v Nastavení → AI lze zapnout „Ptát se“, pak každou změnu nejdřív ukáže jako rozdíl a čeká na schválení

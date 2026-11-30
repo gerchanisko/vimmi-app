@@ -209,6 +209,9 @@ export default function Sidebar() {
         <button className={`nav-item${activeView === "graph" ? " active" : ""}`} onClick={() => openView("graph")}>
           <Icon name="graph" /> Graf
         </button>
+        <button className={`nav-item${activeView === "cards" ? " active" : ""}`} onClick={() => openView("cards")}>
+          <Icon name="cards" /> Kartičky
+        </button>
       </nav>
 
       <div className="side-scroll">

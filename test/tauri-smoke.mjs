@@ -345,6 +345,46 @@ try {
     if (read("Cesty.md").includes("Koupit mapu Krkonoš")) throw new Error("not restored");
   });
 
+  await step("flashcards: AI writes a deck from a note, the app scores the round, the AI reviews it", async () => {
+    await click(".tabbar .tab", "Cesty");
+    await click(".tab-pane:not([hidden]) .ai-btn");
+    await click(".menu button", "Vytvořit kartičky");
+    await waitFor(".cards-new");
+    await click(".cards-new button[type=submit]");
+    await waitFor(".cards-play .cards-q", 20000);
+    const deckFile = fs.readdirSync(path.join(vaultDir, "Kartičky")).find((f) => f.endsWith(".md"));
+    const deckText = read(path.join("Kartičky", deckFile));
+    if (!deckText.includes("type: kartičky") || !/- \(x\) Praha/.test(deckText)) throw new Error(`deck file: ${deckText.slice(0, 300)}`);
+    // The right answers come from the file; answer the first card wrong and the rest right.
+    const right = {};
+    for (const block of deckText.split("\n## ").slice(1)) {
+      const [q, ...rest] = block.split("\n");
+      const r = rest.find((l) => l.startsWith("- (x) "));
+      if (r) right[q.trim()] = r.slice(6).trim();
+    }
+    for (let n = 0; n < 3; n++) {
+      const q = await js("return document.querySelector('.cards-q').textContent");
+      const want = right[q];
+      if (!want) throw new Error(`unknown card: ${q}`);
+      await js(
+        "const b = [...document.querySelectorAll('.cards-answer')]; const pick = arguments[1] ? b.find((x) => !x.textContent.endsWith(arguments[0])) : b.find((x) => x.textContent.endsWith(arguments[0])); pick.click();",
+        want,
+        n === 0,
+      );
+      await until("feedback", () => js("return !!document.querySelector('.cards-feedback')"));
+      await click(".cards-actions .btn");
+    }
+    await until("score", () => js("return document.querySelector('.cards-score')?.textContent.replace(/\\s+/g, ' ').trim() === '2 z 3'"), 10000);
+    await until("AI review", () => js("return document.querySelector('.cards-review')?.textContent.includes('compat review')"), 15000);
+    await shot("06c-flashcards");
+    if (!(await js("return [...document.querySelectorAll('.cards-actions .btn')].some((b) => b.textContent.includes('Procvičit chyby (1)'))"))) throw new Error("no retry of mistakes");
+    await until("round saved", async () => /## Výsledky kol\n- .* · 2 z 3/.test(read(path.join("Kartičky", deckFile))), 10000);
+    // Answers are not tasks.
+    const tasks = await apiOk("const s = await window.vimmi.vault.snapshot(); return s.notes.flatMap((n) => n.tasks.map((t) => t.text))");
+    if (tasks.some((t) => /Praha|Brno/.test(t))) throw new Error("flashcard answers showed up as tasks");
+    await press("Escape");
+  });
+
   await step("AI keys: saved privately, never in the vault or settings", async () => {
     await apiOk(`await window.vimmi.settings.setKey("anthropic", "sk-ant-test-key")`);
     const s = await apiOk(`return window.vimmi.settings.get()`);

@@ -42,6 +42,15 @@ export const COMMANDS: Command[] = [
   { id: "new-from-template", label: "Nová poznámka ze šablony", icon: "template", keys: "Mod+Shift+N", shortcut: "Ctrl+Shift+N", keywords: "šablona template", run: () => setState({ overlay: { type: "template" } }) },
   { id: "new-folder", label: "Nová složka", icon: "folder-plus", run: () => void newFolder("") },
   {
+    id: "cards-new",
+    label: "Vytvořit kartičky z poznámky",
+    icon: "cards",
+    keywords: "kartičky flashcards učení test procvičování",
+    when: () => Boolean(window.vimmi.cards),
+    run: () => setState({ overlay: { type: "cards-new", path: activeNotePath() } }),
+  },
+  { id: "cards-view", label: "Kartičky", icon: "cards", keywords: "flashcards učení", run: () => openView("cards") },
+  {
     id: "history",
     label: "Historie verzí poznámky",
     icon: "history",

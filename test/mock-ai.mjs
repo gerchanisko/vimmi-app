@@ -42,7 +42,22 @@ function chatCompletions(json, res) {
   const chunk = (delta, finish = null) =>
     res.write(`data: ${JSON.stringify({ id: "c1", object: "chat.completion.chunk", created: 1, model: json.model, choices: [{ index: 0, delta, finish_reason: finish }] })}\n\n`);
   const last = json.messages.at(-1);
-  if (!json.tools) {
+  const system = String(json.messages[0]?.content ?? "");
+  if (!json.tools && system.includes("study flashcards")) {
+    // Flashcards: a JSON array, in two pieces and inside a code fence like real models do.
+    const cards = [
+      { q: "Kolik je 2 · 3?", right: "6", wrong: "5", why: "2 · 3 = 6." },
+      { q: "Hlavní město Česka?", right: "Praha", wrong: "Brno", why: "Praha je hlavní město." },
+      { q: "Kolik stran má trojúhelník?", right: "3", wrong: "4", why: "Trojúhelník má tři strany." },
+    ];
+    const text = "```json\n" + JSON.stringify(cards) + "\n```";
+    chunk({ role: "assistant", content: text.slice(0, 40) });
+    chunk({ content: text.slice(40) });
+    chunk({}, "stop");
+  } else if (!json.tools && system.includes("finished a round of flashcards")) {
+    chunk({ role: "assistant", content: "**Skóre:** podle aplikace. **Co šlo dobře:** násobilka (compat review)." });
+    chunk({}, "stop");
+  } else if (!json.tools) {
     chunk({ role: "assistant", content: "**Shrnutí (compat):** krátké." });
     chunk({}, "stop");
   } else if (last.role === "user") {

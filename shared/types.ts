@@ -286,6 +286,12 @@ export interface CalendarSubscriptionStatus {
 }
 
 
+/** Flashcards with AI (shared/flashcards.ts). The review streams as quick events (ai.onQuick) under `id`. */
+export interface CardsApi {
+  generate(input: { text?: string; topic?: string; count: number }): Promise<import("./flashcards").Card[]>;
+  review(id: string, deckTitle: string, picks: import("./flashcards").Pick[]): Promise<void>;
+}
+
 /** How to connect Vimmi to the Claude apps as an MCP server (desktop app only). */
 export interface ClaudeSetup {
   command: string;
