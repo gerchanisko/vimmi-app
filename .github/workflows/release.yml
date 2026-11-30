@@ -302,12 +302,19 @@ jobs:
           gh release upload "$tag" out/* --clobber
 
   # The web app (phones) is deployed together with the desktop release, from the same commit.
+  # It runs as its own workflow run: deploying from inside this run kept failing with "No artifacts
+  # named github-pages" (the run has many artifacts), while a separate run deploys reliably.
   web:
     name: Web app
     if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
     needs: publish
+    runs-on: ubuntu-latest
     permissions:
-      contents: read
-      pages: write
-      id-token: write
-    uses: ./.github/workflows/pages.yml
+      actions: write
+    steps:
+      - name: Start the web app deploy
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh workflow run pages.yml --repo "$GITHUB_REPOSITORY" --ref "$GITHUB_REF_NAME"
+          echo "Deploy started: https://github.com/$GITHUB_REPOSITORY/actions/workflows/pages.yml"
