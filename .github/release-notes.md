@@ -2,6 +2,10 @@
 
 Poznámky, úkoly a kalendář na jednom klidném místě – s AI asistentem.
 
+### Novinka ve verzi 0.13: Kartičky
+
+AI ti z poznámky (nebo na zadané téma) připraví **kartičky**: otázku a dvě odpovědi. Vybereš správnou a hned vidíš, jestli máš pravdu a proč. Správnou odpověď má kartička uloženou a vyhodnocuje ji aplikace, ne AI. Na konci kola AI shrne, co šlo dobře a co zopakovat, a chyby si můžeš procvičit znovu. Kartičky jsou obyčejné poznámky ve složce **Kartičky**, takže se synchronizují s ostatními. Najdeš je v postranním panelu nebo v poznámce pod **AI → Vytvořit kartičky**. Hodí se třeba k učení na přijímačky: zápisy z https://vimmi.space/skola si vlož do Vimmi a udělej z nich kartičky.
+
 ### Novinka ve verzi 0.12: Vimmi pro Mac
 
 Vimmi je nově i pro macOS 11 a novější, pro Macy s Intelem i Apple silicon. Stáhni `Vimmi.dmg`, otevři ho a přetáhni Vimmi do Aplikací. Aplikace zatím není podepsaná u Applu: při prvním spuštění otevři **Nastavení systému → Soukromí a zabezpečení** a klikni na **Přesto otevřít**. Další verze se instalují samy.

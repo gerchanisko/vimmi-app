@@ -3,6 +3,7 @@ import { basename } from "../shared/markdown";
 import { AiQuickPanel } from "./components/AiQuick";
 import CalendarView from "./components/Calendar";
 import HistoryDialog from "./components/History";
+import { CardsNewDialog, CardsPlay, CardsView } from "./components/Flashcards";
 import GraphView from "./components/GraphView";
 import { Icon } from "./components/Icon";
 import { MenuHost, openMenu } from "./components/Menu";
@@ -31,6 +32,7 @@ const VIEW_TITLES: Record<string, [string, string]> = {
   graph: ["Graf", "graph"],
   search: ["Hledat", "search"],
   tag: ["Tag", "hash"],
+  cards: ["Kartičky", "cards"],
 };
 
 export default function App() {
@@ -100,6 +102,8 @@ export default function App() {
       {overlay?.type === "template" && <TemplatePicker />}
       {overlay?.type === "settings" && <Settings initialTab={overlay.tab} />}
       {overlay?.type === "history" && <HistoryDialog path={overlay.path} />}
+      {overlay?.type === "cards-new" && <CardsNewDialog path={overlay.path} />}
+      {overlay?.type === "cards-play" && <CardsPlay path={overlay.path} />}
       <AiQuickPanel />
       {snapshot && <UpdateBanner />}
       <DialogHost />
@@ -269,6 +273,8 @@ function TabContent({ tab, active }: { tab: Tab; active: boolean }) {
     case "search":
     case "tag":
       return <SearchView initial={tab.arg} />;
+    case "cards":
+      return <CardsView />;
   }
 }
 

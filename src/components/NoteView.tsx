@@ -9,6 +9,8 @@ import Editor, { followLink, insertPickedImages } from "./Editor";
 import { openLightbox } from "../lib/editor-images";
 import { Icon } from "./Icon";
 import { openMenu, type MenuItem } from "./Menu";
+import { isDeckFrontmatter } from "../../shared/flashcards";
+import { cardsAvailable, DeckBanner, newCards } from "./Flashcards";
 
 interface Props {
   tabId: string;
@@ -101,6 +103,9 @@ export default function NoteView({ tabId, path, mode, active }: Props) {
         shortcut: "Ctrl+J",
         action: () => askAi(hasSel ? "K označenému textu: " : `K poznámce [[${basename(path)}]]: `),
       },
+      ...(cardsAvailable()
+        ? [{ label: "Vytvořit kartičky…", icon: "cards", action: () => newCards(path) }]
+        : []),
       {
         label: "Najít související poznámky",
         icon: "link",
@@ -128,6 +133,7 @@ export default function NoteView({ tabId, path, mode, active }: Props) {
 
   const crumbs = dirname(path) ? dirname(path).split("/") : [];
   const isProject = meta?.type === "project" || meta?.type === "projekt";
+  const isDeck = isDeckFrontmatter(meta?.frontmatter);
   const tasks = meta?.tasks ?? [];
   const openTasks = tasks.filter((t) => !t.done).length;
 
@@ -172,6 +178,7 @@ export default function NoteView({ tabId, path, mode, active }: Props) {
         </div>
       </header>
 
+      {isDeck && <DeckBanner path={path} content={content} />}
       {error ? (
         <div className="empty">
           <p>{error}</p>

@@ -18,6 +18,7 @@ import type { Vault } from "../vault";
 import { PROVIDER_MAP, providerBaseUrl, providerModel, type ProviderId, type ProviderKind } from "../providers";
 import { friendlyOpenAIError, runChatLoop, runResponsesLoop, streamText } from "./openai-loops";
 import { TOOL_MAP, toolDefinitions, VAULT_GUIDE } from "./tools";
+import { cardsFromModel, FLASHCARD_SYSTEM, generatePrompt, REVIEW_SYSTEM, reviewPrompt, scoreRound, type Card, type Pick } from "../flashcards";
 
 type Msg = Anthropic.Beta.BetaMessageParam;
 type EventBody = AiEvent extends infer E ? (E extends AiEvent ? Omit<E, "convId"> : never) : never;
@@ -502,61 +503,84 @@ export class Agent {
     this.quickRuns.get(id)?.abort();
   }
 
-  async quick(req: QuickRequest): Promise<void> {
-    const controller = new AbortController();
-    this.quickRuns.set(req.id, controller);
-    let provider: ProviderId = "anthropic";
-    try {
-      const settings = this.host.settings();
-      provider = settings.provider;
-      const instruction =
-        req.action === "custom" ? `${QUICK_PROMPTS.custom}\nInstruction: ${req.instruction ?? ""}` : QUICK_PROMPTS[req.action];
-      const system =
-        "You are a writing tool inside the Vimmi notes app. Return only the requested result as Markdown, with no preamble, no explanations and no surrounding code fences.";
-      const prompt = `${instruction}\n\n<text>\n${req.text}\n</text>`;
-      const kind = PROVIDER_MAP[provider].kind;
-      if (kind !== "anthropic") {
-        const text = await streamText(
-          this.openaiClient(provider),
-          kind,
-          { model: this.activeModel(provider), system, prompt, effort: settings.quickEffort, signal: controller.signal },
-          (delta) => this.host.emitQuick({ type: "delta", id: req.id, delta }),
-        );
-        this.host.emitQuick({ type: "done", id: req.id, text: text.trim() });
-        return;
-      }
-      const client = this.client();
-      const model = this.activeModel("anthropic");
-      const useFallback = FALLBACK_MODELS.has(model);
-      const stream = client.beta.messages.stream(
-        {
-          model,
-          max_tokens: 32000,
-          system,
-          messages: [{ role: "user", content: prompt }],
-          output_config: { effort: settings.quickEffort },
-          ...(useFallback ? { fallbacks: "default" as const, betas: ["server-side-fallback-2026-07-01"] } : {}),
-        },
-        { signal: controller.signal },
+  /** One prompt and one answer with the chosen provider (quick-action effort); deltas stream to onDelta. */
+  private async complete(system: string, prompt: string, signal: AbortSignal, onDelta: (delta: string) => void = () => {}): Promise<string> {
+    const settings = this.host.settings();
+    const provider = settings.provider;
+    const kind = PROVIDER_MAP[provider].kind;
+    if (kind !== "anthropic") {
+      const text = await streamText(
+        this.openaiClient(provider),
+        kind,
+        { model: this.activeModel(provider), system, prompt, effort: settings.quickEffort, signal },
+        onDelta,
       );
-      stream.on("text", (delta) => this.host.emitQuick({ type: "delta", id: req.id, delta }));
-      const message = await stream.finalMessage();
-      if (message.stop_reason === "refusal") {
-        this.host.emitQuick({ type: "error", id: req.id, message: "Claude tento text odmítl zpracovat." });
-        return;
-      }
-      const text = message.content
-        .filter((b): b is Anthropic.Beta.BetaTextBlock => b.type === "text")
-        .map((b) => b.text)
-        .join("")
-        .trim();
-      this.host.emitQuick({ type: "done", id: req.id, text });
-    } catch (err) {
-      const message = controller.signal.aborted ? "Zastaveno." : friendlyError(err, provider);
-      this.host.emitQuick({ type: "error", id: req.id, message });
-    } finally {
-      this.quickRuns.delete(req.id);
+      return text.trim();
     }
+    const model = this.activeModel("anthropic");
+    const useFallback = FALLBACK_MODELS.has(model);
+    const stream = this.client().beta.messages.stream(
+      {
+        model,
+        max_tokens: 32000,
+        system,
+        messages: [{ role: "user", content: prompt }],
+        output_config: { effort: settings.quickEffort },
+        ...(useFallback ? { fallbacks: "default" as const, betas: ["server-side-fallback-2026-07-01"] } : {}),
+      },
+      { signal },
+    );
+    stream.on("text", onDelta);
+    const message = await stream.finalMessage();
+    if (message.stop_reason === "refusal") throw new Error("Claude tento text odmítl zpracovat.");
+    return message.content
+      .filter((b): b is Anthropic.Beta.BetaTextBlock => b.type === "text")
+      .map((b) => b.text)
+      .join("")
+      .trim();
+  }
+
+  /** Runs a one-shot prompt as a "quick" run: streamed as quick events under req.id, stoppable. */
+  private async runQuick(id: string, system: string, prompt: string): Promise<void> {
+    const controller = new AbortController();
+    this.quickRuns.set(id, controller);
+    const provider = this.host.settings().provider;
+    try {
+      const text = await this.complete(system, prompt, controller.signal, (delta) => this.host.emitQuick({ type: "delta", id, delta }));
+      this.host.emitQuick({ type: "done", id, text });
+    } catch (err) {
+      const message = controller.signal.aborted ? "Zastaveno." : err instanceof Error && err.message.startsWith("Claude tento") ? err.message : friendlyError(err, provider);
+      this.host.emitQuick({ type: "error", id, message });
+    } finally {
+      this.quickRuns.delete(id);
+    }
+  }
+
+  async quick(req: QuickRequest): Promise<void> {
+    const instruction =
+      req.action === "custom" ? `${QUICK_PROMPTS.custom}\nInstruction: ${req.instruction ?? ""}` : QUICK_PROMPTS[req.action];
+    const system =
+      "You are a writing tool inside the Vimmi notes app. Return only the requested result as Markdown, with no preamble, no explanations and no surrounding code fences.";
+    await this.runQuick(req.id, system, `${instruction}\n\n<text>\n${req.text}\n</text>`);
+  }
+
+  /** Flashcards from a note's text or a topic. The right answers are kept in the cards; see shared/flashcards.ts. */
+  async flashcards(input: { text?: string; topic?: string; count: number }): Promise<Card[]> {
+    const provider = this.host.settings().provider;
+    const controller = new AbortController();
+    let reply: string;
+    try {
+      reply = await this.complete(FLASHCARD_SYSTEM, generatePrompt(input), controller.signal);
+    } catch (err) {
+      throw new Error(err instanceof Error && err.message.startsWith("Claude tento") ? err.message : friendlyError(err, provider));
+    }
+    return cardsFromModel(reply);
+  }
+
+  /** The AI's review of a finished round, streamed as quick events under `id`. The score comes from the code. */
+  async reviewRound(id: string, deckTitle: string, picks: Pick[]): Promise<void> {
+    const result = scoreRound(picks);
+    await this.runQuick(id, REVIEW_SYSTEM, reviewPrompt(deckTitle, picks, result));
   }
 
   /** Checks the key, server and model (OpenAI-compatible servers: with a tiny request of a few tokens). */
