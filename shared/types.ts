@@ -292,6 +292,11 @@ export interface CardsApi {
   review(id: string, deckTitle: string, picks: import("./flashcards").Pick[]): Promise<void>;
 }
 
+/** Canvases drawn by AI (shared/canvas.ts); the result is sanitized and fitted to the page. */
+export interface CanvasApi {
+  generate(prompt: string, width: number, height: number): Promise<{ title: string; doc: import("./canvas").CanvasDoc }>;
+}
+
 /** How to connect Vimmi to the Claude apps as an MCP server (desktop app only). */
 export interface ClaudeSetup {
   command: string;

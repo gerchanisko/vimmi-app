@@ -50,6 +50,7 @@ export const COMMANDS: Command[] = [
     run: () => setState({ overlay: { type: "cards-new", path: activeNotePath() } }),
   },
   { id: "cards-view", label: "Kartičky", icon: "cards", keywords: "flashcards učení", run: () => openView("cards") },
+  { id: "canvases", label: "Plátna a šablony", icon: "shapes", keywords: "plátno canva šablona plakát kreslení kreslit pracovní list", run: () => openView("canvases") },
   {
     id: "history",
     label: "Historie verzí poznámky",

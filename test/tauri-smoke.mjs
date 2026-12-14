@@ -385,6 +385,52 @@ try {
     await press("Escape");
   });
 
+  await step("canvas: a template, drawing, styles, undo and AI drawing; saved as a note", async () => {
+    await click(".side-nav *", "Plátna");
+    await waitFor(".tpl-card");
+    const count = await js("return document.querySelectorAll('.tpl-card').length");
+    if (count < 40) throw new Error(`only ${count} templates`);
+    await click(".tpl-cats .chip", "Fyzika");
+    await click(".tpl-card", "Ohmův zákon");
+    await waitFor(".cv svg", 15000);
+    const file = () => read(path.join("Plátna", "Ohmův zákon.md"));
+    await until("canvas note written", async () => fs.existsSync(path.join(vaultDir, "Plátna", "Ohmův zákon.md")) && file().includes("```vimmi-platno"), 10000);
+    if (!file().includes("Ohmův zákon") || !file().includes("I = U / R")) throw new Error("template content missing");
+    const itemsIn = () => (file().match(/^\{"id":/gm) ?? []).length;
+    const before = itemsIn();
+    // A rectangle by dragging, a pen stroke, a style change.
+    const drag = async (tool, from, to) => {
+      await click(`.cv-bar button[aria-label='${tool}']`);
+      await js(
+        "const svg = document.querySelector('.cv-page svg'); const r = svg.getBoundingClientRect(); const ev = (t, x, y) => svg.dispatchEvent(new PointerEvent(t, { bubbles: true, clientX: r.left + x * r.width, clientY: r.top + y * r.height, pointerId: 1, button: 0, buttons: 1, pointerType: 'mouse' })); ev('pointerdown', arguments[0][0], arguments[0][1]); for (let i = 1; i <= 8; i++) ev('pointermove', arguments[0][0] + (arguments[1][0] - arguments[0][0]) * i / 8, arguments[0][1] + (arguments[1][1] - arguments[0][1]) * (i % 2 ? i / 8 : (i - 0.5) / 8)); ev('pointerup', arguments[1][0], arguments[1][1]);",
+        from,
+        to,
+      );
+    };
+    await drag("Obdélník", [0.82, 0.86], [0.95, 0.96]);
+    await until("rect saved", async () => itemsIn() === before + 1, 8000);
+    await click(".cv-swatches .cv-sw[aria-label='#fca5a5']");
+    await until("fill saved", async () => /"kind":"rect"[^\n]*"fill":"#fca5a5"/.test(file()), 8000);
+    await drag("Kreslit", [0.05, 0.9], [0.3, 0.97]);
+    await until("drawing saved", async () => /"kind":"path"/.test(file()) && itemsIn() === before + 2, 8000);
+    const pathItem = JSON.parse(file().split("\n").find((l) => l.includes('"kind":"path"')).replace(/,$/, ""));
+    if (pathItem.points.length < 8) throw new Error(`the pen stroke kept only ${pathItem.points.length / 2} points`);
+    await shot("06d-canvas");
+    // Undo removes the drawing again.
+    await click(".cv-bar button[aria-label='Zpět']");
+    await until("undo saved", async () => !/"kind":"path","x":/.test(file().split("\n").filter((l) => l.includes('"stroke":"#1f2933"') || l.includes('"kind":"path"')).join("\n")) || itemsIn() === before + 1, 8000);
+    // AI draws a new canvas from a description.
+    await click(".side-nav *", "Plátna");
+    await click(".cv-new-ai");
+    await click(".cv-ai textarea");
+    await type("Ohmův zákon pro 8. třídu");
+    await click(".cv-ai button[type=submit]");
+    await until("AI canvas", async () => fs.existsSync(path.join(vaultDir, "Plátna", "Ohmův zákon (compat).md")), 15000);
+    if (!read(path.join("Plátna", "Ohmův zákon (compat).md")).includes("Doplň příklad")) throw new Error("AI canvas content missing");
+    await waitFor(".cv svg");
+    await shot("06e-canvas-ai");
+  });
+
   await step("AI keys: saved privately, never in the vault or settings", async () => {
     await apiOk(`await window.vimmi.settings.setKey("anthropic", "sk-ant-test-key")`);
     const s = await apiOk(`return window.vimmi.settings.get()`);
@@ -447,9 +493,16 @@ try {
   });
 
   await step("Claude sees the open note (get_open_note through vimmi --mcp)", async () => {
-    await click(".tabbar .tab", "Cesty");
     const ctxFile = path.join(userData, "open-note.json");
-    await until("open note written", async () => fs.existsSync(ctxFile) && !!JSON.parse(fs.readFileSync(ctxFile, "utf8")).activePath, 10000);
+    const beforeCtx = fs.existsSync(ctxFile) ? fs.readFileSync(ctxFile, "utf8") : "";
+    await click(".tabbar .tab", "Cesty");
+    // The app writes the file a moment after the tab changes: wait for the new one.
+    await until(
+      "open note written",
+      async () => fs.existsSync(ctxFile) && fs.readFileSync(ctxFile, "utf8") !== beforeCtx && !!JSON.parse(fs.readFileSync(ctxFile, "utf8")).activePath,
+      10000,
+    );
+    await sleep(600);
     const ctx = JSON.parse(fs.readFileSync(ctxFile, "utf8"));
     const exe = path.resolve("src-tauri/target/debug", win ? "vimmi.exe" : "vimmi");
     const out = execFileSync(exe, ["--mcp"], {

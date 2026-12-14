@@ -4,7 +4,7 @@ import { resolveLinkTarget } from "../../shared/markdown";
 import type { NoteMeta, Settings, VaultSnapshot } from "../../shared/types";
 import { isMobile } from "./mobile";
 
-export type ViewKind = "today" | "calendar" | "tasks" | "projects" | "graph" | "search" | "tag" | "cards";
+export type ViewKind = "today" | "calendar" | "tasks" | "projects" | "graph" | "search" | "tag" | "cards" | "canvases";
 export type Tab = { id: string; kind: "note"; path: string; mode: "edit" | "read" } | { id: string; kind: "view"; view: ViewKind; arg?: string };
 export type RightPanel = "ai" | "claude" | "links" | "outline" | "info";
 export type Overlay = null | { type: "spotlight"; query?: string } | { type: "commands" } | { type: "settings"; tab?: string } | { type: "template" } | { type: "history"; path: string } | { type: "cards-new"; path?: string } | { type: "cards-play"; path: string };

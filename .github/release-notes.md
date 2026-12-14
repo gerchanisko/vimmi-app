@@ -2,6 +2,15 @@
 
 Poznámky, úkoly a kalendář na jednom klidném místě – s AI asistentem.
 
+### Novinka ve verzi 0.14: Plátna a šablony
+
+Nová sekce **Plátna** v levém panelu: plakáty, pracovní listy a přehledy skoro jako v Canvě.
+- **Přes 40 šablon** podle předmětů: fyzika (Newtonovy zákony, Ohmův zákon, hustota, Archimédův zákon, tlak, zapojení obvodů…), matematika, chemie, přírodopis, čeština, dějepis, zeměpis, angličtina a obecné (myšlenková mapa, časová osa, Vennův diagram, plán učení…).
+- **Nakreslit s AI**: popíšeš, co potřebuješ („Ohmův zákon pro 8. třídu“), a AI navrhne plátno.
+- **Kreslení a úpravy**: tvary, text, čáry, šipky, kreslení tužkou a guma. U všeho jde měnit barvy, obrys, písmo, velikost, zarovnání, průhlednost a velikost plátna (A4, snímek, čtverec…). Funguje Zpět/Znovu.
+- **Uložit jako obrázek**: PNG do příloh, odkaz se zkopíruje, takže ho vložíš do poznámky.
+Každé plátno je poznámka ve složce Plátna, takže se synchronizuje a má historii.
+
 ### Novinka ve verzi 0.13: Kartičky
 
 AI ti z poznámky (nebo na zadané téma) připraví **kartičky**: otázku a dvě odpovědi. Vybereš správnou a hned vidíš, jestli máš pravdu a proč. Správnou odpověď má kartička uloženou a vyhodnocuje ji aplikace, ne AI. Na konci kola AI shrne, co šlo dobře a co zopakovat, a chyby si můžeš procvičit znovu. Kartičky jsou obyčejné poznámky ve složce **Kartičky**, takže se synchronizují s ostatními. Najdeš je v postranním panelu nebo v poznámce pod **AI → Vytvořit kartičky**. Hodí se třeba k učení na přijímačky: zápisy z https://vimmi.space/skola si vlož do Vimmi a udělej z nich kartičky.

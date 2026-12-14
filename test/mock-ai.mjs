@@ -54,6 +54,18 @@ function chatCompletions(json, res) {
     chunk({ role: "assistant", content: text.slice(0, 40) });
     chunk({ content: text.slice(40) });
     chunk({}, "stop");
+  } else if (!json.tools && system.includes("lay out study posters")) {
+    const canvas = {
+      title: "Ohmův zákon (compat)",
+      items: [
+        { kind: "text", x: 40, y: 30, w: 600, h: 60, text: "Ohmův zákon", style: { fontSize: 40, bold: true } },
+        { kind: "rect", x: 40, y: 120, w: 400, h: 160, text: "I = U / R", style: { fill: "#dbeafe", stroke: "#2563eb", fontSize: 36 } },
+        { kind: "arrow", x: 440, y: 200, w: 160, h: 0 },
+        { kind: "ellipse", x: 600, y: 120, w: 300, h: 160, text: "Doplň příklad" },
+      ],
+    };
+    chunk({ role: "assistant", content: "```json\n" + JSON.stringify(canvas) + "\n```" });
+    chunk({}, "stop");
   } else if (!json.tools && system.includes("finished a round of flashcards")) {
     chunk({ role: "assistant", content: "**Skóre:** podle aplikace. **Co šlo dobře:** násobilka (compat review)." });
     chunk({}, "stop");
