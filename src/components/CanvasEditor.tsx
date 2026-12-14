@@ -13,6 +13,7 @@ import {
   PAGE_SIZES,
   PALETTE,
   parseCanvasNote,
+  sanitizeDoc,
   serializeCanvasNote,
   stringifyCanvas,
   thinPoints,
@@ -115,7 +116,9 @@ export default function CanvasEditor({ path, value, onChange, active }: { path: 
 
   /** Finishes a change: undo step + write into the note. */
   const commit = useCallback(
-    (next: CanvasDoc, before: CanvasDoc = docRef.current) => {
+    (raw: CanvasDoc, before: CanvasDoc = docRef.current) => {
+      // Normalised the way it is read back (rounded numbers), so the saved note never looks like an outside change.
+      const next = sanitizeDoc(JSON.parse(stringifyCanvas(raw)));
       const prev = stringifyCanvas(before);
       const text = stringifyCanvas(next);
       setDoc(next);
