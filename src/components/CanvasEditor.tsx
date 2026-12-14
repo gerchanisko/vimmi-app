@@ -96,6 +96,12 @@ export default function CanvasEditor({ path, value, onChange, active }: { path: 
   const clipboard = useRef<CanvasItem[]>([]);
   const docRef = useRef(doc);
   docRef.current = doc;
+  /** Changes during a drag: applied to the ref at once (events can outrun rendering) and to the state. */
+  const live = (fn: (d: CanvasDoc) => CanvasDoc) => {
+    const next = fn(docRef.current);
+    docRef.current = next;
+    setDoc(next);
+  };
 
   // The note changed outside the editor (sync, history, another window): take it over.
   useEffect(() => {
@@ -224,14 +230,14 @@ export default function CanvasEditor({ path, value, onChange, active }: { path: 
     }
     if (tool === "eraser") {
       const hit = topHit(x, y);
-      if (hit) setDoc((d) => ({ ...d, items: d.items.filter((it) => it.id !== hit.id) }));
+      if (hit) live((d) => ({ ...d, items: d.items.filter((it) => it.id !== hit.id) }));
       setDrag({ type: "erase" });
       return;
     }
     if (tool === "pen") {
       const id = newId();
       const item: CanvasItem = { id, kind: "path", x, y, w: 4, h: 4, points: [0, 0, 0.01, 0.01], style: styleFor("path", brush) };
-      setDoc((d) => ({ ...d, items: [...d.items, item] }));
+      live((d) => ({ ...d, items: [...d.items, item] }));
       penPoints.current = [x, y];
       setDrag({ type: "pen", id, points: [x, y] });
       return;
@@ -241,7 +247,7 @@ export default function CanvasEditor({ path, value, onChange, active }: { path: 
     const id = newId();
     const sx = snap(x), sy = snap(y);
     const item: CanvasItem = { id, kind, x: sx, y: sy, w: kind === "line" || kind === "arrow" ? 0 : 4, h: kind === "line" || kind === "arrow" ? 0 : 4, style: styleFor(kind, brush) };
-    setDoc((d) => ({ ...d, items: [...d.items, item] }));
+    live((d) => ({ ...d, items: [...d.items, item] }));
     setSel([id]);
     setDrag({ type: "create", id, start: [sx, sy] });
   };
@@ -258,7 +264,7 @@ export default function CanvasEditor({ path, value, onChange, active }: { path: 
     }
     if (drag.type === "erase") {
       const hit = topHit(x, y);
-      if (hit) setDoc((d) => ({ ...d, items: d.items.filter((it) => it.id !== hit.id) }));
+      if (hit) live((d) => ({ ...d, items: d.items.filter((it) => it.id !== hit.id) }));
       return;
     }
     if (drag.type === "marquee") {
@@ -272,13 +278,13 @@ export default function CanvasEditor({ path, value, onChange, active }: { path: 
       const xs = pts.filter((_, i) => i % 2 === 0), ys = pts.filter((_, i) => i % 2 === 1);
       const minX = Math.min(...xs), minY = Math.min(...ys);
       const rel = pts.map((p, i) => (i % 2 ? p - minY : p - minX));
-      setDoc((d) => ({ ...d, items: d.items.map((it) => (it.id === drag.id ? { ...it, x: minX, y: minY, w: Math.max(4, Math.max(...xs) - minX), h: Math.max(4, Math.max(...ys) - minY), points: rel } : it)) }));
+      live((d) => ({ ...d, items: d.items.map((it) => (it.id === drag.id ? { ...it, x: minX, y: minY, w: Math.max(4, Math.max(...xs) - minX), h: Math.max(4, Math.max(...ys) - minY), points: rel } : it)) }));
       return;
     }
     if (drag.type === "create") {
       const [sx, sy] = drag.start;
       const ex = snap(x), ey = snap(y);
-      setDoc((d) => ({
+      live((d) => ({
         ...d,
         items: d.items.map((it) => {
           if (it.id !== drag.id) return it;
@@ -297,14 +303,14 @@ export default function CanvasEditor({ path, value, onChange, active }: { path: 
     if (drag.type === "move") {
       const dx = snap(x - drag.start[0]), dy = snap(y - drag.start[1]);
       const byId = new Map(drag.orig.map((o) => [o.id, o]));
-      setDoc((d) => ({ ...d, items: d.items.map((it) => (byId.has(it.id) ? { ...byId.get(it.id)!, x: byId.get(it.id)!.x + dx, y: byId.get(it.id)!.y + dy } : it)) }));
+      live((d) => ({ ...d, items: d.items.map((it) => (byId.has(it.id) ? { ...byId.get(it.id)!, x: byId.get(it.id)!.x + dx, y: byId.get(it.id)!.y + dy } : it)) }));
       return;
     }
     if (drag.type === "end") {
       const o = drag.orig;
       const nx = snap(x), ny = snap(y);
       const next = drag.which === "a" ? { ...o, x: nx, y: ny, w: o.x + o.w - nx, h: o.y + o.h - ny } : { ...o, w: nx - o.x, h: ny - o.y };
-      setDoc((d) => ({ ...d, items: d.items.map((it) => (it.id === o.id ? next : it)) }));
+      live((d) => ({ ...d, items: d.items.map((it) => (it.id === o.id ? next : it)) }));
       return;
     }
     if (drag.type === "resize") {
@@ -324,7 +330,7 @@ export default function CanvasEditor({ path, value, onChange, active }: { path: 
       }
       const to = { x: x1, y: y1, w: x2 - x1, h: y2 - y1 };
       const byId = new Map(drag.orig.map((o) => [o.id, fitItemTo(o, b, to)]));
-      setDoc((d) => ({ ...d, items: d.items.map((it) => byId.get(it.id) ?? it) }));
+      live((d) => ({ ...d, items: d.items.map((it) => byId.get(it.id) ?? it) }));
     }
   };
 
@@ -516,7 +522,7 @@ export default function CanvasEditor({ path, value, onChange, active }: { path: 
                   before.current = docRef.current;
                   const id = newId();
                   const item: CanvasItem = { id, kind: "text", x: x - 20, y: y - 20, w: 320, h: 60, style: styleFor("text", brush) };
-                  setDoc((d) => ({ ...d, items: [...d.items, item] }));
+                  live((d) => ({ ...d, items: [...d.items, item] }));
                   setSel([id]);
                   setEditing(id);
                 }
