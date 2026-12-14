@@ -491,9 +491,16 @@ try {
   });
 
   await step("Claude sees the open note (get_open_note through vimmi --mcp)", async () => {
-    await click(".tabbar .tab", "Cesty");
     const ctxFile = path.join(userData, "open-note.json");
-    await until("open note written", async () => fs.existsSync(ctxFile) && !!JSON.parse(fs.readFileSync(ctxFile, "utf8")).activePath, 10000);
+    const beforeCtx = fs.existsSync(ctxFile) ? fs.readFileSync(ctxFile, "utf8") : "";
+    await click(".tabbar .tab", "Cesty");
+    // The app writes the file a moment after the tab changes: wait for the new one.
+    await until(
+      "open note written",
+      async () => fs.existsSync(ctxFile) && fs.readFileSync(ctxFile, "utf8") !== beforeCtx && !!JSON.parse(fs.readFileSync(ctxFile, "utf8")).activePath,
+      10000,
+    );
+    await sleep(600);
     const ctx = JSON.parse(fs.readFileSync(ctxFile, "utf8"));
     const exe = path.resolve("src-tauri/target/debug", win ? "vimmi.exe" : "vimmi");
     const out = execFileSync(exe, ["--mcp"], {
