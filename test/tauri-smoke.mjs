@@ -413,6 +413,8 @@ try {
     await until("fill saved", async () => /"kind":"rect"[^\n]*"fill":"#fca5a5"/.test(file()), 8000);
     await drag("Kreslit", [0.05, 0.9], [0.3, 0.97]);
     await until("drawing saved", async () => /"kind":"path"/.test(file()) && itemsIn() === before + 2, 8000);
+    const pathItem = JSON.parse(file().split("\n").find((l) => l.includes('"kind":"path"')).replace(/,$/, ""));
+    if (pathItem.points.length < 8) throw new Error(`the pen stroke kept only ${pathItem.points.length / 2} points`);
     await shot("06d-canvas");
     // Undo removes the drawing again.
     await click(".cv-bar button[aria-label='Zpět']");

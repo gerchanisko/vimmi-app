@@ -186,6 +186,7 @@ export default function CanvasEditor({ path, value, onChange, active }: { path: 
 
   /** The canvas before the current drag (or text edit), for the undo step. */
   const before = useRef<CanvasDoc | null>(null);
+  const penPoints = useRef<number[]>([]);
 
   const onPointerDown = (e: React.PointerEvent) => {
     if (e.button !== 0 && e.pointerType === "mouse") return;
@@ -225,6 +226,7 @@ export default function CanvasEditor({ path, value, onChange, active }: { path: 
       const id = newId();
       const item: CanvasItem = { id, kind: "path", x, y, w: 4, h: 4, points: [0, 0, 0.01, 0.01], style: styleFor("path", brush) };
       setDoc((d) => ({ ...d, items: [...d.items, item] }));
+      penPoints.current = [x, y];
       setDrag({ type: "pen", id, points: [x, y] });
       return;
     }
@@ -260,8 +262,9 @@ export default function CanvasEditor({ path, value, onChange, active }: { path: 
       return;
     }
     if (drag.type === "pen") {
-      const pts = [...drag.points, x, y];
-      setDrag({ ...drag, points: pts });
+      // Collected in a ref: several moves can arrive before React renders again.
+      penPoints.current.push(x, y);
+      const pts = penPoints.current;
       const xs = pts.filter((_, i) => i % 2 === 0), ys = pts.filter((_, i) => i % 2 === 1);
       const minX = Math.min(...xs), minY = Math.min(...ys);
       const rel = pts.map((p, i) => (i % 2 ? p - minY : p - minX));
