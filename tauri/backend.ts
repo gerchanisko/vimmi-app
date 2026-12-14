@@ -30,7 +30,7 @@ import { isoDate } from "../shared/markdown";
 import { fallbackProvider, PROVIDER_MAP, PROVIDERS, type ProviderId } from "../shared/providers";
 import { createPrivateRepo, githubUser } from "../shared/sync";
 import { SyncManager } from "../shared/sync-manager";
-import { DEFAULT_SETTINGS, type CardsApi, type ClaudeConnectApi, type ClaudeSetup, type Settings, type SyncSettings, type UpdateStatus } from "../shared/types";
+import { DEFAULT_SETTINGS, type CanvasApi, type CardsApi, type ClaudeConnectApi, type ClaudeSetup, type Settings, type SyncSettings, type UpdateStatus } from "../shared/types";
 import { Vault } from "../shared/vault";
 import { dailyNote, noteFromTemplate, templatePaths } from "../shared/vault-actions";
 import { CalendarFeed } from "../shared/calendar-feed";
@@ -333,7 +333,11 @@ export async function installBackend(): Promise<void> {
   const on = <T>(event: string, cb: (payload: T) => void) => bus.on<T>(event, cb);
   const wrap = <T>(fn: () => T | Promise<T>): Promise<T> => Promise.resolve().then(fn);
 
-  const api: VimmiApi & { claude: ClaudeConnectApi; cards: CardsApi } = {
+  const api: VimmiApi & { claude: ClaudeConnectApi; cards: CardsApi; canvas: CanvasApi } = {
+    // Canvases drawn by AI (shared/canvas.ts).
+    canvas: {
+      generate: (prompt, width, height) => agent.canvas(prompt, width, height),
+    },
     // Flashcards: the AI writes the cards and the review; the score is computed in shared/flashcards.ts.
     cards: {
       generate: (input) => agent.flashcards(input),

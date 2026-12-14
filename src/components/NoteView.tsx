@@ -11,6 +11,9 @@ import { Icon } from "./Icon";
 import { openMenu, type MenuItem } from "./Menu";
 import { isDeckFrontmatter } from "../../shared/flashcards";
 import { cardsAvailable, DeckBanner, newCards } from "./Flashcards";
+import CanvasEditor from "./CanvasEditor";
+import { isCanvasFrontmatter, parseCanvasNote } from "../../shared/canvas";
+import { canvasSvg } from "../lib/canvas-render";
 
 interface Props {
   tabId: string;
@@ -134,6 +137,7 @@ export default function NoteView({ tabId, path, mode, active }: Props) {
   const crumbs = dirname(path) ? dirname(path).split("/") : [];
   const isProject = meta?.type === "project" || meta?.type === "projekt";
   const isDeck = isDeckFrontmatter(meta?.frontmatter);
+  const isCanvas = isCanvasFrontmatter(meta?.frontmatter) || (content !== null && /^---\r?\n(?:.*\r?\n)*?type:\s*pl[aá]tno\s*\r?\n/.test(content));
   const tasks = meta?.tasks ?? [];
   const openTasks = tasks.filter((t) => !t.done).length;
 
@@ -185,6 +189,12 @@ export default function NoteView({ tabId, path, mode, active }: Props) {
         </div>
       ) : content === null ? (
         <div className="empty muted">Načítám…</div>
+      ) : isCanvas && mode === "edit" ? (
+        <CanvasEditor path={path} value={content} onChange={onChange} active={active} />
+      ) : isCanvas ? (
+        <div className="note-scroll">
+          <div className="cv-read" dangerouslySetInnerHTML={{ __html: canvasSvg(parseCanvasNote(content).doc) }} />
+        </div>
       ) : mode === "edit" ? (
         <div className="note-scroll" style={{ fontSize: settings?.fontSize }}>
           <Editor path={path} value={content} onChange={onChange} jumpLine={jump} active={active} />

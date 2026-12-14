@@ -4,6 +4,7 @@ import { AiQuickPanel } from "./components/AiQuick";
 import CalendarView from "./components/Calendar";
 import HistoryDialog from "./components/History";
 import { CardsNewDialog, CardsPlay, CardsView } from "./components/Flashcards";
+import { CanvasesView } from "./components/Canvases";
 import GraphView from "./components/GraphView";
 import { Icon } from "./components/Icon";
 import { MenuHost, openMenu } from "./components/Menu";
@@ -33,6 +34,7 @@ const VIEW_TITLES: Record<string, [string, string]> = {
   search: ["Hledat", "search"],
   tag: ["Tag", "hash"],
   cards: ["Kartičky", "cards"],
+  canvases: ["Plátna", "shapes"],
 };
 
 export default function App() {
@@ -275,6 +277,8 @@ function TabContent({ tab, active }: { tab: Tab; active: boolean }) {
       return <SearchView initial={tab.arg} />;
     case "cards":
       return <CardsView />;
+    case "canvases":
+      return <CanvasesView />;
   }
 }
 

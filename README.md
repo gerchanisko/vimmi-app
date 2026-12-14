@@ -98,6 +98,12 @@ Synchronizuje se automaticky při spuštění, každých 15 sekund a při návra
 - Fulltextové hledání s filtry `#tag` a `path:složka`
 - Graf souvislostí (celý trezor nebo okolí poznámky, tagy, neexistující odkazy, přiblížení a tažení)
 
+**Plátna a šablony**
+
+- Sekce **Plátna** (levý panel nebo paleta příkazů): plakáty, pracovní listy a přehledy jako v Canvě. Přes 40 šablon podle předmětů ([`shared/canvas-templates.ts`](shared/canvas-templates.ts)), prázdné plátno v několika velikostech nebo **Nakreslit s AI** podle popisu.
+- Editor ([`src/components/CanvasEditor.tsx`](src/components/CanvasEditor.tsx)): obdélník, elipsa, trojúhelník, text, čára, šipka, kreslení tužkou, guma; výběr, posun, změna velikosti, Zpět/Znovu, kopie, pořadí vrstev, mřížka, zoom. Styly: výplň, obrys, tloušťka, čárkování, písmo, velikost a zarovnání textu, zaoblení, průhlednost; velikost plátna a pozadí.
+- Plátno je poznámka v `Plátna/` (`type: plátno`) s kresbou jako JSON v bloku ```` ```vimmi-platno ````, takže se synchronizuje a má historii. Vše načtené ze souboru nebo od AI prochází kontrolou ([`shared/canvas.ts`](shared/canvas.ts)). Export do PNG ukládá obrázek do příloh.
+
 **Kartičky**
 
 - AI vytvoří z poznámky nebo na zadané téma kartičky: otázka a dvě odpovědi (AI → Vytvořit kartičky, paleta příkazů nebo postranní panel → Kartičky).

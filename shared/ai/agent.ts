@@ -18,6 +18,7 @@ import type { Vault } from "../vault";
 import { PROVIDER_MAP, providerBaseUrl, providerModel, type ProviderId, type ProviderKind } from "../providers";
 import { friendlyOpenAIError, runChatLoop, runResponsesLoop, streamText } from "./openai-loops";
 import { TOOL_MAP, toolDefinitions, VAULT_GUIDE } from "./tools";
+import { CANVAS_AI_SYSTEM, canvasFromModel, canvasPrompt, type CanvasDoc } from "../canvas";
 import { cardsFromModel, FLASHCARD_SYSTEM, generatePrompt, REVIEW_SYSTEM, reviewPrompt, scoreRound, type Card, type Pick } from "../flashcards";
 
 type Msg = Anthropic.Beta.BetaMessageParam;
@@ -575,6 +576,18 @@ export class Agent {
       throw new Error(err instanceof Error && err.message.startsWith("Claude tento") ? err.message : friendlyError(err, provider));
     }
     return cardsFromModel(reply);
+  }
+
+  /** A canvas (template) drawn from a description; sanitized and fitted to the page in shared/canvas.ts. */
+  async canvas(prompt: string, width: number, height: number): Promise<{ title: string; doc: CanvasDoc }> {
+    const provider = this.host.settings().provider;
+    let reply: string;
+    try {
+      reply = await this.complete(CANVAS_AI_SYSTEM, canvasPrompt(prompt, width, height), new AbortController().signal);
+    } catch (err) {
+      throw new Error(err instanceof Error && err.message.startsWith("Claude tento") ? err.message : friendlyError(err, provider));
+    }
+    return canvasFromModel(reply, width, height);
   }
 
   /** The AI's review of a finished round, streamed as quick events under `id`. The score comes from the code. */
