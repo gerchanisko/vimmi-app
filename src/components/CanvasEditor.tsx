@@ -80,7 +80,13 @@ export default function CanvasEditor({ path, value, onChange, active }: { path: 
   const [zoom, setZoom] = useState(1);
   const [grid, setGrid] = useState(false);
   const [editing, setEditing] = useState<string | null>(null);
-  const [drag, setDrag] = useState<Drag | null>(null);
+  const [drag, setDragState] = useState<Drag | null>(null);
+  // The current drag also lives in a ref: pointer events can arrive faster than React re-renders.
+  const dragRef = useRef<Drag | null>(null);
+  const setDrag = (d: Drag | null) => {
+    dragRef.current = d;
+    setDragState(d);
+  };
   const [dialog, setDialog] = useState<null | "templates" | "ai">(null);
   const [brush, setBrush] = useState<Partial<ItemStyle>>({});
   const history = useRef<{ past: string[]; future: string[] }>({ past: [], future: [] });
@@ -242,10 +248,8 @@ export default function CanvasEditor({ path, value, onChange, active }: { path: 
 
 
   const onPointerMove = (e: React.PointerEvent) => {
-    if (!drag) {
-      if (tool === "eraser" && e.buttons === 1) return;
-      return;
-    }
+    const drag = dragRef.current;
+    if (!drag) return;
     const [x, y] = toPage(e);
     if (drag.type === "pan") {
       wrapRef.current!.scrollLeft = drag.scroll[0] - (e.clientX - drag.start[0]);
@@ -325,6 +329,7 @@ export default function CanvasEditor({ path, value, onChange, active }: { path: 
   };
 
   const onPointerUp = () => {
+    const drag = dragRef.current;
     if (!drag) return;
     const start = before.current ?? docRef.current;
     before.current = null;
